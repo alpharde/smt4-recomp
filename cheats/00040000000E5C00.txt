@@ -89,3 +89,11 @@ D1000000 00000000
 [Alignment Notices]
 *Shows a notice each time a choice changes the hero's alignment, by how much and toward which side. Needs the smt4-recomp build.
 204EFF07 00000001
+
+[Noclip]
+*Walk through walls and fly: D-pad Up to rise, D-pad Down to sink. While it's on, the menu, talking, examining and the look-around camera are off; turn it off to use them, over solid ground, or you fall. Needs the smt4-recomp build.
+204EFF08 00000001
+
+[Debug Menu]
+*Takes you to the developers' debug menu, once, from the field, the world map, a terminal or Mikado (elsewhere, as soon as you get to one); turn it off and on again to go back. Up/Down pick an item, Left/Right jump to the first and the last, A starts it. The list, which the game no longer draws, is drawn again, as are EVENT VIEW, the sound test and the effect editor (EPL EDITOR), whose LOAD(EPL) lists the effects on the ROM. Unsaved progress is lost, and some items are broken. Needs the smt4-recomp build.
+204EFF09 00000001

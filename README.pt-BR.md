@@ -57,6 +57,12 @@ dentro do jogo.
   de cheats.
 - **Alinhamento visível**: o alinhamento Law/Chaos, que o jogo esconde, num
   canto da tela, e um aviso a cada escolha que muda ele.
+- **Noclip**: atravessar paredes e voar para cima e para baixo, ligado e
+  desligado pelo menu de cheats.
+- **Menu de debug**: a seleção de cenas que os desenvolvedores deixaram no
+  jogo, pelo menu de cheats, com a lista, o EVENT VIEW, o teste de som e o
+  editor de efeitos desenhados de novo no estilo de debug do próprio jogo,
+  e o editor de efeitos carregando de novo os efeitos da ROM.
 - **60 FPS** (o jogo roda duas vezes mais rápido) e **30 FPS** para voltar.
 - Cheats da comunidade: Macca no máximo, App Points, itens, EXP, HP/MP e
   atributos do herói.
@@ -169,6 +175,8 @@ outros são códigos Action Replay comuns.
 | Show Alignment *(smt4-recomp)* | O alinhamento Law/Chaos do herói no canto inferior direito: +9 ou mais é Law, -9 ou menos é Chaos, Neutral entre os dois, como os finais contam. |
 | Alignment Notices *(smt4-recomp)* | Um aviso a cada escolha que muda o alinhamento, de quanto e para qual lado. |
 | Easy Recruit *(smt4-recomp)* | Toda negociação dá certo: as respostas funcionam, recusar ou não ter o que o demônio pede ainda funciona, e ele não foge nem te engana. Ele ainda pede coisas. |
+| Debug Menu *(smt4-recomp)* | Leva ao menu de debug dos desenvolvedores, a partir do campo, do mapa-múndi, de um terminal ou de Mikado (em outro lugar, quando você chegar a um deles). Cima/baixo escolhem, esquerda/direita vão às pontas, A inicia. A lista, o EVENT VIEW, o teste de som e os menus do editor de efeitos, que o jogo não desenha mais, são desenhados de novo, e o LOAD(EPL) do editor de efeitos lista os efeitos da ROM. Desligue e ligue para ir de novo. O que não foi salvo se perde, e alguns itens não funcionam. |
+| Noclip *(smt4-recomp)* | Atravessa paredes; segure o direcional para cima para subir e para baixo para descer. O menu, conversar e examinar ficam desligados enquanto ele está ligado. Desligado no ar, você cai até o chão. |
 | 60 FPS *(Enhancements)* | A lógica do jogo segue o frame rate, então tudo fica **duas vezes mais rápido**. Desligar **não** volta a velocidade normal: use o 30 FPS para isso. |
 | 30 FPS *(Enhancements)* | O padrão do jogo; desfaz o 60 FPS. |
 | Max Macca, 9999 App points, All items, Hero Max Exp, Hero HP/MP, Hero Stats | Códigos da comunidade. |
@@ -178,7 +186,8 @@ volta ao normal sozinho.
 
 Como funcionam (em inglês): [MULTIPLIERS.md](docs/MULTIPLIERS.md),
 [WIDESCREEN.md](docs/WIDESCREEN.md), [RECRUIT.md](docs/RECRUIT.md),
-[ALIGNMENT.md](docs/ALIGNMENT.md).
+[ALIGNMENT.md](docs/ALIGNMENT.md), [NOCLIP.md](docs/NOCLIP.md),
+[DEBUG_MENU.md](docs/DEBUG_MENU.md).
 
 ## Controles
 
@@ -283,8 +292,8 @@ imagem não muda (em inglês): [MODDING.md](docs/MODDING.md).
 | Launcher | `launcher/` | Uma janela em volta do `tools/build`: acha a ROM, confere as ferramentas, compila, abre o jogo |
 | Builder | `tools/build` (`cargo build-game`) | Roda todos os passos abaixo, da ROM ao programa |
 | Recompilador | [3dsrecomp](https://github.com/fearkov/3dsrecomp) | Encontra as funções do jogo e as escreve em C, em `code/` (fora do repositório) |
-| Overrides | `overrides/` | Funções escritas à mão que substituem as geradas: multiplicadores de Macca e App Points, widescreen |
-| Patches | `tools/build/src/patch.rs` | Altera o C gerado onde um override não alcança (EXP do herói e dos demônios, a projeção) |
+| Overrides | `overrides/` | Funções escritas à mão que substituem as geradas: multiplicadores de Macca e App Points, widescreen, noclip, o menu de debug |
+| Patches | `tools/build/src/patch.rs` | Altera o C gerado onde um override não alcança (EXP do herói e dos demônios, a projeção, noclip, o menu de debug) |
 | Programa | `Cargo.toml`, `build.rs`, `src/main.rs` | Junta o código compilado com o Zakuro |
 | Runtime | [Zakuro](https://github.com/fearkov/zakuro) | Kernel, serviços, GPU e som do 3DS |
 | Mods de imagem | `tools/fit-texture` (`cargo fit-texture`) | Cria e instala uma imagem de texture pack, veja [MODDING.md](docs/MODDING.md) |

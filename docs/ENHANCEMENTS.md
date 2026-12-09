@@ -103,6 +103,13 @@ work:
   status screen, as if the game showed it, which takes changing the code
   that draws that screen.
 
+- **Debug menu**: done, the developers' scene select reached from the
+  cheat menu, with its list, EVENT VIEW, the sound test and the effect
+  editor's menus drawn again, and the effect editor loading the effects on
+  the ROM, see [DEBUG_MENU.md](DEBUG_MENU.md).
+- **Noclip**: done, the developers' own noclip kept on from the cheat
+  menu, with flying on the D-pad, see [NOCLIP.md](NOCLIP.md).
+
 - **Upscaled portraits**: tested, every portrait at 4x with Real-ESRGAN as
   a texture pack, see [UPSCALE.md](UPSCALE.md). Next: the rest of the
   textures, a `cargo upscale-pack` tool for players, and later a mod tool

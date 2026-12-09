@@ -46,6 +46,18 @@
 - **Easy Recruit** (2026-10-18): negotiation is a flowscript whose checks
   each read a leftover debug setting first; the cheat answers those reads
   the player's way. Tested in game. See [RECRUIT.md](RECRUIT.md).
+- **Noclip** (2026-12-09): the game kept its developers' noclip, a byte
+  that turns off the player's wall collision and gravity; the cheat keeps
+  it on and adds flying on the D-pad. Tested in the opening's Tokyo. See
+  [NOCLIP.md](NOCLIP.md).
+- **Debug menu** (2026-12-09): the developers' scene select is sequence 0,
+  the game's fallback scene; a cheat changes to it from the field, the
+  world map, a terminal or Mikado. GAME START, SHOP and MIKADO tried from
+  it. Its list, EVENT VIEW (with its flag editor), the sound test and the
+  effect editor's menus, whose drawing was compiled out, are drawn again
+  from their state with the game's own debug drawing; the effect editor's
+  LOAD(EPL), whose file list came from the developers' PC, lists the
+  effects on the ROM and loads them. See [DEBUG_MENU.md](DEBUG_MENU.md).
 - Planned, not started: quality-of-life cheats (no random encounters,
   full compendium) and others in
   [ENHANCEMENTS.md](ENHANCEMENTS.md).

@@ -6,7 +6,10 @@ use std::ffi::{c_void, CStr};
 use std::os::raw::c_char;
 use std::ptr::addr_of;
 
+use zakuro::{GameOverlay, Memory, OverlayText};
+
 mod alignment;
+mod noclip;
 
 extern "C" {
     static recomp_abi: u32;
@@ -54,6 +57,24 @@ fn hook_log_start() {
     hook_log("--- sdds4 started, multiplier hooks linked ---");
 }
 
+/// what the program shows over the game: the alignment, and noclip's
+/// notices.
+#[derive(Default)]
+struct Overlay {
+    alignment: alignment::Alignment,
+    noclip: noclip::Noclip,
+}
+
+impl GameOverlay for Overlay {
+    fn frame(&mut self, memory: &mut Memory) -> OverlayText {
+        let mut text = self.alignment.frame(memory);
+        if let Some(notice) = self.noclip.frame() {
+            text.notice = Some(notice);
+        }
+        text
+    }
+}
+
 fn main() {
     hook_log_start();
     // SAFETY: the tables 3dsrecomp wrote beside the code build.rs links in
@@ -67,5 +88,5 @@ fn main() {
             recomp_module_count,
         )
     };
-    zakuro::run_with(Some(code), Some(Box::new(alignment::Alignment::default())));
+    zakuro::run_with(Some(code), Some(Box::new(Overlay::default())));
 }

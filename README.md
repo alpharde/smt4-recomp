@@ -57,6 +57,12 @@ cheat menu.
   menu.
 - **Alignment shown**: the hidden Law/Chaos alignment in a corner, and a
   notice each time a choice changes it.
+- **Noclip**: walk through walls and fly up and down, switched on and off
+  from the cheat menu.
+- **Debug menu**: the developers' leftover scene select, reached from the
+  cheat menu, with its list, EVENT VIEW, the sound test and the effect
+  editor drawn again in the game's own debug style, and the effect editor
+  loading the effects on the ROM again.
 - **60 FPS** (the game runs twice as fast with it) and **30 FPS** to go back.
 - Community cheats: max Macca, App Points, items, hero EXP, HP/MP and stats.
 - Everything Zakuro has: Vulkan or OpenGL, screen layouts, scaling and
@@ -167,6 +173,8 @@ others are standard Action Replay codes.
 | Show Alignment *(smt4-recomp)* | The hero's Law/Chaos alignment in the bottom right corner: +9 and up is Law, -9 and down is Chaos, Neutral between, as the endings count it. |
 | Alignment Notices *(smt4-recomp)* | A notice each time a choice changes the alignment, by how much and toward which side. |
 | Easy Recruit *(smt4-recomp)* | Every negotiation goes your way: answers work, refusing or not having what it asks still works, and the demon doesn't run off or cheat you. It still asks for things. |
+| Debug Menu *(smt4-recomp)* | Takes you to the developers' debug menu, from the field, the world map, a terminal or Mikado (elsewhere, once you get to one). Up/Down pick, Left/Right jump to the ends, A starts. Its list, EVENT VIEW, the sound test and the effect editor's menus, which the game no longer draws, are drawn again, and the effect editor's LOAD(EPL) lists the effects on the ROM. Turn it off and on to go again. Unsaved progress is lost, and some items are broken. |
+| Noclip *(smt4-recomp)* | Walk through walls; hold D-pad Up to rise and Down to sink. The menu, talking and examining are off while it's on. Turned off in the air, you fall to the ground. |
 | 60 FPS *(Enhancements)* | The game logic is tied to the frame rate, so everything runs **twice as fast**. Turning it off does **not** bring the normal speed back: use 30 FPS for that. |
 | 30 FPS *(Enhancements)* | The game's default; undoes 60 FPS. |
 | Max Macca, 9999 App points, All items, Hero Max Exp, Hero HP/MP, Hero Stats | Community codes. |
@@ -176,7 +184,8 @@ cheat off goes back to normal on its own.
 
 How they work: [MULTIPLIERS.md](docs/MULTIPLIERS.md),
 [WIDESCREEN.md](docs/WIDESCREEN.md), [RECRUIT.md](docs/RECRUIT.md),
-[ALIGNMENT.md](docs/ALIGNMENT.md).
+[ALIGNMENT.md](docs/ALIGNMENT.md), [NOCLIP.md](docs/NOCLIP.md),
+[DEBUG_MENU.md](docs/DEBUG_MENU.md).
 
 ## Controls
 
@@ -278,8 +287,8 @@ portraits with AI: [UPSCALE.md](docs/UPSCALE.md).
 | Launcher | `launcher/` | A window around `tools/build`: finds the ROM, checks the tools, builds, plays |
 | Builder | `tools/build` (`cargo build-game`) | Runs every step below, from your ROM to the program |
 | Recompiler | [3dsrecomp](https://github.com/fearkov/3dsrecomp) | Finds the game's functions and writes them as C, into `code/` (not in this repo) |
-| Overrides | `overrides/` | Functions written by hand that replace generated ones: the Macca and App Points multipliers, widescreen |
-| Patches | `tools/build/src/patch.rs` | Changes the generated C where an override can't reach (hero and demon EXP, the projection) |
+| Overrides | `overrides/` | Functions written by hand that replace generated ones: the Macca and App Points multipliers, widescreen, noclip, the debug menu and its screens |
+| Patches | `tools/build/src/patch.rs` | Changes the generated C where an override can't reach (hero and demon EXP, the projection, noclip, the debug menu and its screens) |
 | Program | `Cargo.toml`, `build.rs`, `src/main.rs` | Links the compiled code with Zakuro |
 | Runtime | [Zakuro](https://github.com/fearkov/zakuro) | 3DS kernel, services, GPU and sound |
 | Image mods | `tools/fit-texture` (`cargo fit-texture`) | Makes and installs a texture pack picture, see [MODDING.md](docs/MODDING.md) |

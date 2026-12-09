@@ -11,6 +11,14 @@ format. They're compiled in by `3dsrecomp port ... --overrides overrides/`.
   way. See [docs/RECRUIT.md](../docs/RECRUIT.md).
 - `widescreen.c`: the wider projection behind the widescreen cheats. See
   [docs/WIDESCREEN.md](../docs/WIDESCREEN.md).
+- `debugmenu.c`: the cheat that takes you to the developers' debug menu.
+  See [docs/DEBUG_MENU.md](../docs/DEBUG_MENU.md).
+- `debugdraw.c`: draws what the debug menu, EVENT VIEW, the sound test and
+  the effect editor lost, by calling the game's own debug drawing from
+  their tasks, and gives the effect editor's file chooser the list of
+  effects its PC used to. Same doc.
+- `noclip.c`: the developers' noclip, kept on with the cheat, and flying
+  with the D-pad. See [docs/NOCLIP.md](../docs/NOCLIP.md).
 
 Code that isn't at a function entry can't be overridden; those spots are
 patched in the generated C by `tools/build/src/patch.rs` instead.
