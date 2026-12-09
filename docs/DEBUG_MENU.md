@@ -36,8 +36,8 @@ order (the names are in the code, at `0x00446F2C`):
 | 4 | EVENT VIEW | 4 | **drawn again** (below); event 000 is Aquila Statue Plaza |
 | 5 | BATTLE | 5 | the battle debug menu, which still draws its own text |
 | 6 | MAP | 6 | black screen, also from a fresh boot |
-| 7 | NAVI | 7 | nothing new on screen |
-| 8 | LMAP | 8 | nothing new on screen |
+| 7 | NAVI | 7 | nothing: the bottom screen's map, which the prologue's street has none of (below) |
+| 8 | LMAP | 8 | the world map, L001; stalls loading here (below) |
 | 9 | SHOP | 10 | the Black Market |
 | 10 | NAME | 11 | name entry |
 | 11 | BIBLE | 12 | nothing: the cut Legion menu, its lower screen's drawing an empty function |
@@ -51,10 +51,41 @@ order (the names are in the code, at `0x00446F2C`):
 | 19 | CLEAR SAVE | 21 | |
 | 20 | ADD ON CONTENTS | 23 | |
 
-TCRF lists them in another order; the table is the code's. MAP probably
-needs the game data a real save sets up (TCRF loaded one): from this
-project's test games it reads an unmapped address (`0xFFFF8001`) and stays
-black.
+TCRF lists them in another order; the table is the code's. TCRF, with a
+real save loaded, has MAP put you in Shinjuku's Government Office Plaza and
+LMAP show the world map; here both stall (see NAVI and LMAP below).
+
+### NAVI and LMAP
+
+**NAVI** (sequence 7, `mapnavi\naviMain.cpp`) is the bottom screen's map
+of the area you're in, the one the field and the world map make for
+themselves (`f_00291CAC`), started on its own: tasks "NAVI PROC" and "NAVI
+DOWN" run it and draw it, "NAVI FADE DRAW" fades it, its state at
+`[0x0044CDF0]`. Both only run when `f_002879C0` allows (every map but the
+world maps 0x65 to 0x67 before they're unlocked) and draw the current
+map's navigation. The prologue's Tokyo street, the only place this
+project's test games reach, has no bottom-screen map in the field either,
+so NAVI shows nothing there; it wasn't tried anywhere with one.
+
+**LMAP** (sequence 8, `map\lmapMain.cpp`, state at `[0x00447060]`) is the
+world map. Its start sets world map 0x65 (`map/L001`, on the ROM with L002
+and L003), entry 1, whatever the save; its calc (`f_001D3D40`) loads it in
+phases. From the debug menu here it gets to phase 5, which waits for the
+field's loader (`f_0027D334` → `f_001E3408`, state at `[[0x00447E58]]`) to
+place the map's NPCs (`character/npc/npc_%02d.bam`). The first one,
+`npc_19.bam`, reads fine; once its textures go to VRAM (eight DMAs in one
+batch), the GPU's queue goes quiet and the game's next wait for the GPU
+runs out its time (nngx's timeout, which `f_0010E7CC` is set up to report,
+`f_00113104`). It goes on that way, an NPC about every ten seconds, the
+top screen still and the bottom one black. MAP stalls the same way.
+
+The `0xFFFF8001` in Zakuro's log is that report: it reads the GPU's
+registers with GSP's ReadHWRegs (`f_00147BB8`, header `0x00040080`), whose
+answer goes to the receive buffer the caller sets at TLS + 0x180 (here
++ 0x184 the address); Zakuro writes it through word 4 of the command
+buffer, a leftover, instead. That's a Zakuro bug, but only the report hits
+it. Whether the stall itself is Zakuro's or the save's (TCRF's had been
+further in) isn't settled.
 
 ## How the game gets there
 
