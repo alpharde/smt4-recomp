@@ -40,11 +40,11 @@ order (the names are in the code, at `0x00446F2C`):
 | 8 | LMAP | 8 | the world map, L001; stalls loading here (below) |
 | 9 | SHOP | 10 | the Black Market |
 | 10 | NAME | 11 | name entry |
-| 11 | BIBLE | 12 | nothing: the cut Legion menu, its lower screen's drawing an empty function |
+| 11 | BIBLE | 12 | the game stops: it needs a mode the scripts set; given one, the Compendium screens (below) |
 | 12 | TERMINAL | 13 | |
 | 13 | MIKADO | 14 | "Where will you go?" over Mikado's districts |
 | 14 | SOUND TEST | 15 | **drawn again** (below) |
-| 15 | QUEST CENTER | 16 | |
+| 15 | QUEST CENTER | 16 | black: its debug start hides it, and switches five story flags on (below) |
 | 16 | NPC ROOM | 17 | |
 | 17 | STAFFROLL | 19 | |
 | 18 | ONE'S ROOM | 20 | |
@@ -262,11 +262,52 @@ check, says the function went on.
   The chooser's list is made at the entry of `f_00243234` and handed over
   where the PC's was.
 
-### Not debug screens
+### BIBLE and QUEST CENTER
 
-- BIBLE and QUEST CENTER aren't debug screens: they're the game's own
-  (the cut Legion menu, the hunters' quest desk) started without what they
-  expect.
+Neither is a debug screen: both are the game's own, which the debug menu
+starts without what the game gives them.
+
+**BIBLE** (sequence 12, `bible\bibleMain.cpp`, state at `[0x0043DA10]`)
+is the Compendium and its kin. Its task, "BibleMainProc" (`f_001E4640`),
+makes one of five screens by a mode at `0x0043DA14` and runs it ("BibleDrawUp"
+and "BibleDrawDown" are empty, each screen draws itself):
+
+| Mode | Screen | Code |
+|---|---|---|
+| 0 | Compendium: Lv, Race, Name, Summon Cost; Profile, Skill, Sort, Summon | `bibleDevil.cpp` (`f_003A8A44`, 0) |
+| 1 | Register: the same list; Profile, Skill, OLD, R.All, OK | `bibleDevil.cpp` (`f_003A8A44`, 1) |
+| 2 | Analyze: Lv, Race, Name, HP, MP | `bibleAnalyze.cpp` (`f_003AAA40`) |
+| 3 | Horde Compendium: Name, Obtain Cost (the cut Legion skills, with English text) | `bibleLegionSkill.cpp` (`f_003AC484`) |
+| 4 | "Shinjuku's demon information", the area's encounter list: Lv, Race, Name, Macca; Last Map, Next Map | `bibleAnalyze.cpp` (`f_003AA9F4`) |
+
+The game sets the mode, 0 to 3, before starting it from a command
+(`f_001D0650`, at `0x001D1008`, `0x001D10C0`, `0x001D0C30` and
+`0x001D0DD8`); nothing found sets 4. From the debug menu the mode is still
+-1, its value at boot, so the task calls through no screen at all
+(`0x001E4744`) and the game's main thread stops. Given each mode (the
+mode written by hand, then BIBLE picked), each screen comes up and B goes
+back to the debug menu; their lists were empty in this project's test
+games, the prologue, and the encounter list's map didn't change with the
+D-pad.
+
+**QUEST CENTER** (sequence 16, `quest_center\qcMain.cpp`, state at
+`[0x0044DB8C]`) is the hunters' quest desk: started with no arguments, as
+the debug menu does, it opens desk 1, K's Tavern in Mikado. That start
+(`f_001A969C`) does two things the game's own doesn't:
+
+- it **switches story flags 0x50, 0x20, 0x5F, 0x143 and 0x157 on**
+  (`f_002899C4`, as EVENT VIEW's "set its flag"), what they mean not
+  worked out: a game saved after it keeps them;
+- it passes 1 as the desk's last argument (`0x0044DB98`), where the game
+  passes 0. The desk (`f_00384304`, `f_00384AC8`) then neither draws nor
+  updates its screen: a black screen. Its task also skips the change back
+  to Mikado or the field when it's done (`0x001A9CB4`), which would leave
+  the debug menu to follow; not tried, as nothing shows to finish.
+
+With that word put back to 0 after the start (by hand), the desk comes up
+as in the game: K greets you ("Ah, welcome, prentice."), with Look at
+blackboard, Talk and Deliver, and the blackboard has the Relic Excavators'
+rankings. 2 there, the value that loads the room's model, stayed black.
 
 ## Other leftovers
 
