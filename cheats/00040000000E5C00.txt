@@ -95,5 +95,5 @@ D1000000 00000000
 204EFF08 00000001
 
 [Debug Menu]
-*Takes you to the developers' debug menu, once, from the field, the world map, a terminal or Mikado (elsewhere, as soon as you get to one); turn it off and on again to go back. Up/Down pick an item, Left/Right jump to the first and the last, A starts it. The list, which the game no longer draws, is drawn again, as are EVENT VIEW, the sound test and the effect editor (EPL EDITOR), whose LOAD(EPL) lists the effects on the ROM. Unsaved progress is lost, and some items are broken. Needs the smt4-recomp build.
+*Takes you to the developers' debug menu, once, from the field, the world map, a terminal or Mikado (elsewhere, as soon as you get to one); turn it off and on again to go back. Up/Down pick an item, Left/Right jump to the first and the last, A starts it. The list, which the game no longer draws, is drawn again, as are EVENT VIEW, the sound test and the effect editor (EPL EDITOR), whose LOAD(EPL) lists the effects on the ROM. A on BIBLE opens a box to pick which of its screens (Compendium, Analyze...), and on QUEST CENTER one to pick the desk (K's Tavern, a Hunter Association); B leaves NAVI. Unsaved progress is lost, and some items are broken. Needs the smt4-recomp build.
 204EFF09 00000001

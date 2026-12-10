@@ -21,7 +21,7 @@ use crate::{fail, run, sorted_files};
 /// the flags 3dsrecomp compiles generated code with (src/compile.rs)
 const CFLAGS: [&str; 4] = ["-O2", "-ffp-contract=off", "-fno-math-errno", "-w"];
 
-const DECLS: [&str; 16] = [
+const DECLS: [&str; 17] = [
     "extern uint32_t smt4_boost_exp(Context *ctx, uint32_t gain);\n",
     "extern uint32_t smt4_boost_demon_exp(Context *ctx, uint32_t address);\n",
     "extern uint32_t smt4_widen_aspect(Context *ctx, uint32_t bits);\n",
@@ -29,6 +29,7 @@ const DECLS: [&str; 16] = [
     "extern void smt4_noclip_frame(Context *ctx);\n",
     "extern void smt4_noclip_walk(Context *ctx);\n",
     "extern int smt4_debug_menu(Context *ctx);\n",
+    "extern int smt4_debug_menu_leave(Context *ctx);\n",
     "extern int smt4_draw_start_menu(Context *ctx);\n",
     "extern int smt4_draw_event_view(Context *ctx);\n",
     "extern int smt4_draw_sound_test(Context *ctx);\n",
@@ -49,7 +50,7 @@ pub struct Patch {
     pub new: &'static str,
 }
 
-pub const PATCHES: [Patch; 30] = [
+pub const PATCHES: [Patch; 35] = [
     Patch {
         desc: "hero EXP from battle results: hero.exp(r1) + gain(r0) at 0x0018CF84",
         anchor: "/* 0018CF84 E0817000 */",
@@ -113,6 +114,19 @@ pub const PATCHES: [Patch; 30] = [
         anchor: "/* 001078D8 E92D41F0 */",
         old: "    { uint32_t base = reg13_, p = base - 24, fin = base - 24;",
         new: "    if (smt4_debug_menu(ctx)) { ctx->budget = budget_; return; } /* smt4-recomp: debug menu */\n    { uint32_t base = reg13_, p = base - 24, fin = base - 24;",
+    },
+    // ChangeSequence's own entry (a copy of it is also inlined in
+    // f_002FAF4C, which this anchor leaves alone): when the field, the world
+    // map or a terminal the cheat sent on its way out changes sequence, the
+    // change is to sequence 0, the menu; and QUEST CENTER started from the
+    // menu gets its arguments. Before the budget check, as the drawing hooks
+    // below, so it runs whatever the budget; r0 to r2 are in the locals
+    // there, and the hook leaves them in the context to take up
+    Patch {
+        desc: "debug menu: ways out going to the menu, and QUEST CENTER's arguments, at ChangeSequence's entry 0x002C59B8",
+        anchor: "void f_002C59B8(Context *ctx) {\n",
+        old: "    BLOCK_TO(0x002C59B8u, 22, out_of_budget_0);",
+        new: "    if (smt4_debug_menu_leave(ctx)) { reg0_ = ctx->r[0]; reg1_ = ctx->r[1]; reg2_ = ctx->r[2]; } /* smt4-recomp: debug menu */\n    BLOCK_TO(0x002C59B8u, 22, out_of_budget_0);",
     },
     // the debug screens' per-frame functions' entries, also with every
     // register in the context: what they no longer draw is drawn from
@@ -229,6 +243,30 @@ pub const PATCHES: [Patch; 30] = [
         new: "    smt4_epl_print(ctx, reg0_, reg1_, reg2_, reg3_); /* smt4-recomp: EPL editor */\n    uint32_t m = reg0_;",
     },
     Patch {
+        desc: "EPL editor: the save dialog's keyboard, effMenu's print of the name typed so far, taken out (mov r0, r0) at 0x002F2D30",
+        anchor: "/* 002F2D30 E1A00000 */",
+        old: "    uint32_t m = reg0_;",
+        new: "    smt4_epl_print(ctx, reg0_, reg1_, reg2_, reg3_); /* smt4-recomp: EPL editor */\n    uint32_t m = reg0_;",
+    },
+    Patch {
+        desc: "EPL editor: the save dialog's keyboard, effMenu's print of each key, taken out (mov r0, r0) at 0x002F2DA0",
+        anchor: "/* 002F2DA0 E1A00000 */",
+        old: "    uint32_t m = reg0_;",
+        new: "    smt4_epl_print(ctx, reg0_, reg1_, reg2_, reg3_); /* smt4-recomp: EPL editor */\n    uint32_t m = reg0_;",
+    },
+    Patch {
+        desc: "EPL editor: the save dialog's keyboard, effMenu's print of the BS key, taken out (mov r0, r0) at 0x002F2DF4",
+        anchor: "/* 002F2DF4 E1A00000 */",
+        old: "    uint32_t m = reg0_;",
+        new: "    smt4_epl_print(ctx, reg0_, reg1_, reg2_, reg3_); /* smt4-recomp: EPL editor */\n    uint32_t m = reg0_;",
+    },
+    Patch {
+        desc: "EPL editor: the save dialog's keyboard, effMenu's print of the OK key, taken out (mov r0, r0) at 0x002F2E14",
+        anchor: "/* 002F2E14 E1A00000 */",
+        old: "    uint32_t m = reg0_;",
+        new: "    smt4_epl_print(ctx, reg0_, reg1_, reg2_, reg3_); /* smt4-recomp: EPL editor */\n    uint32_t m = reg0_;",
+    },
+    Patch {
         desc: "EPL editor: a list of the effects made at the entry of the file chooser's f_00243234, before its budget check",
         anchor: "L_00243234:\n",
         old: "    BLOCK_TO(0x00243234u, 10, out_of_budget_0);",
@@ -278,7 +316,10 @@ pub fn apply(text: &mut Vec<u8>, patch: &Patch) -> Result<Outcome, String> {
     let window_end = find(text, b"/*", at + anchor.len())
         .ok_or_else(|| format!("{}: nothing after {}", patch.desc, patch.anchor))?;
     let marker = patch.new.split("/*").next().unwrap_or("").trim().as_bytes();
-    let near = &text[at..(at + anchor.len() + 400).min(text.len())];
+    // past the next instruction comment too, for an anchor far before it (a
+    // function's head): once patched, the comment that ends the window is
+    // the patch's own
+    let near = &text[at..(at + anchor.len() + 400).max(window_end).min(text.len())];
     if find(near, marker, 0).is_some() {
         return Ok(Outcome::Already);
     }

@@ -15,8 +15,9 @@ format. They're compiled in by `3dsrecomp port ... --overrides overrides/`.
   See [docs/DEBUG_MENU.md](../docs/DEBUG_MENU.md).
 - `debugdraw.c`: draws what the debug menu, EVENT VIEW, the sound test and
   the effect editor lost, by calling the game's own debug drawing from
-  their tasks, and gives the effect editor's file chooser the list of
-  effects its PC used to. Same doc.
+  their tasks, gives the effect editor's file chooser the list of
+  effects its PC used to, and asks BIBLE's mode and QUEST CENTER's desk
+  in boxes of their own. Same doc.
 - `noclip.c`: the developers' noclip, kept on with the cheat, and flying
   with the D-pad. See [docs/NOCLIP.md](../docs/NOCLIP.md).
 

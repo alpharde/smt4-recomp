@@ -213,14 +213,18 @@ static int textf(Prog *p, float x, float y, const char *format, ...) {
 /* a box of `rows` rows under a title bar, AsdListBox's way; `pick` is the
  * row to show picked, or -1. Rectangles go before any text: the game draws
  * those queued after a line under the ones before it (behind the box) */
-static int box(Prog *p, float x, float y, float w, int rows, int pick) {
+static int box_rects(Prog *p, float x, float y, float w, int rows, int pick) {
     float h = ROW * (rows + 1) + 2 * INSET;
-    if (reset_2d(p)) return 1;
     if (rect(p, BORDER, x - 1, y - 1, w + 2, h + 2)) return 1;
     if (rect(p, BG, x, y, w, h)) return 1;
     if (rect(p, TITLE_BAR, x + 1, y + 1, w - 2, ROW + 1)) return 1;
     if (pick >= 0 && rect(p, PICK, x + 1, y + INSET + ROW * (pick + 1) + 1, w - 2, ROW)) return 1;
     return 0;
+}
+
+static int box(Prog *p, float x, float y, float w, int rows, int pick) {
+    if (reset_2d(p)) return 1;
+    return box_rects(p, x, y, w, rows, pick);
 }
 
 static int title(Prog *p, float x, float y, const char *title) {
@@ -292,30 +296,176 @@ static int run(Context *ctx, Site *site, int (*program)(Prog *)) {
 #define MENU_PICKED 0x004E3F70u
 #define MENU_ROWS 16
 
+/* Two items need what the game sets before starting them, and get a box of
+ * choices beside the menu instead: A on one opens it, Up/Down pick (from
+ * the last one picked), B closes it, and A takes the choice and lets
+ * StartMenu start the item as it would have. While a box is open StartMenu
+ * doesn't run, so it neither moves its own cursor nor starts anything.
+ *
+ * - BIBLE (sequence 12) needs a mode at 0x0043DA14, which the game's own
+ *   commands set before starting it, and stops the game with the -1 it
+ *   otherwise has: the box sets it.
+ * - QUEST CENTER (sequence 16) needs a desk, which the game's script
+ *   command (f_002FEB44) passes it with two more words; started with none,
+ *   as the menu does, it switches story flags on and hides the desk. The
+ *   box picks the desk, and overrides/debugmenu.c passes it on
+ *   (smt4_quest_desk). */
+#define BIBLE_SEQUENCE 12u
+#define BIBLE_MODE 0x0043DA14u
+#define QUEST_CENTER_SEQUENCE 16u
+
+typedef struct {
+    uint32_t sequence;
+    const char *title;
+    int count;
+    const char *labels[14];
+    int32_t values[14];
+    int pick;
+} Picker;
+
+static Picker pickers[] = {
+    {BIBLE_SEQUENCE, "BIBLE mode", 5,
+     {"Compendium", "Register", "Analyze", "Horde Compendium", "Encounter list"},
+     {0, 1, 2, 3, 4}, 0},
+    /* the desks, by the name each shows: K's Tavern in Mikado and Tokyo's
+       Hunter Associations, 0 the developers' "Test". The number also picks
+       the room's kind (f_00384304): 1 K's Tavern, 9 its Law version, 10 to
+       13 its Chaos version (quest_center/bg/hunter_company_law and _chaos),
+       any other the Hunter Association. A new game has 1 */
+    {QUEST_CENTER_SEQUENCE, "QUEST CENTER desk", 14,
+     {"Test", "K's Tavern", "Shinjuku", "Shibuya", "Ikebukuro", "Ginza", "Ueno",
+      "Toyosu", "Tennozu", "Shinjuku, Law", "Kasumigaseki, Chaos", "Shinjuku, Chaos",
+      "Shibuya, Chaos", "Ikebukuro, Chaos"},
+     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}, 1},
+};
+#define PICKERS ((int)(sizeof pickers / sizeof pickers[0]))
+
+/* the box open, or none */
+static Picker *open_picker;
+
+/* the desk QUEST CENTER was last given from its box, or -1 */
+int32_t smt4_quest_desk = -1;
+
+/* the game's actions, as f_002BFFBC and f_002B902C read them: + 4 * n the
+ * frames action n has been held (1 the frame it's pressed), from the table
+ * at 0x004099C0 (0 A, 1 B, 5 Up, 6 Down); none while bit 0 of + 8 in the
+ * input state is set, and held ones repeat after + 0xC frames, every + 0x10 */
+#define ACTIONS 0x004E3C58u
+#define INPUT_STATE 0x004650A0u
+enum { ACT_A = 0, ACT_B = 1, ACT_UP = 5, ACT_DOWN = 6 };
+
+static int pressed(Context *ctx, int action) {
+    if (mem_read32(ctx, INPUT_STATE + 8) & 1)
+        return 0;
+    return mem_read32(ctx, ACTIONS + 4u * action) == 1;
+}
+
+static int repeated(Context *ctx, int action) {
+    if (pressed(ctx, action))
+        return 1;
+    if (mem_read32(ctx, INPUT_STATE + 8) & 1)
+        return 0;
+    uint32_t held = mem_read32(ctx, ACTIONS + 4u * action);
+    uint32_t delay = mem_read32(ctx, INPUT_STATE + 0xC), every = mem_read32(ctx, INPUT_STATE + 0x10);
+    return held > delay && every && (held - delay) % every == 0;
+}
+
+static void picked(Context *ctx, Picker *picker) {
+    int32_t value = picker->values[picker->pick];
+    if (picker->sequence == BIBLE_SEQUENCE)
+        mem_write32(ctx, BIBLE_MODE, (uint32_t)value);
+    else if (picker->sequence == QUEST_CENTER_SEQUENCE)
+        smt4_quest_desk = value;
+}
+
+/* once a frame, before StartMenu reads its input: 1 when StartMenu
+ * shouldn't run this frame */
+static int picker_input(Context *ctx) {
+    uint32_t items = mem_read32(ctx, MENU_ITEMS);
+    uint32_t count = mem_read32(ctx, MENU_COUNT);
+    uint32_t picked_item = mem_read32(ctx, MENU_PICKED);
+    Picker *picker = NULL;
+    if (items && picked_item < count) {
+        uint32_t sequence = mem_read32(ctx, items + 8 * picked_item + 4);
+        for (int i = 0; i < PICKERS; i++)
+            if (pickers[i].sequence == sequence)
+                picker = &pickers[i];
+    }
+    if (!picker) {
+        open_picker = NULL;
+        return 0;
+    }
+    if (open_picker != picker) {
+        open_picker = NULL;
+        if (!pressed(ctx, ACT_A))
+            return 0;
+        open_picker = picker;
+        return 1;
+    }
+    if (pressed(ctx, ACT_B)) {
+        open_picker = NULL;
+        return 1;
+    }
+    if (pressed(ctx, ACT_A)) {
+        /* StartMenu sees the same A and starts the item */
+        picked(ctx, picker);
+        open_picker = NULL;
+        return 0;
+    }
+    if (repeated(ctx, ACT_UP))
+        picker->pick = (picker->pick + picker->count - 1) % picker->count;
+    if (repeated(ctx, ACT_DOWN))
+        picker->pick = (picker->pick + 1) % picker->count;
+    return 1;
+}
+
 static int start_menu(Prog *p) {
     Context *ctx = p->ctx;
     uint32_t items = mem_read32(ctx, MENU_ITEMS);
     uint32_t count = mem_read32(ctx, MENU_COUNT);
-    uint32_t picked = mem_read32(ctx, MENU_PICKED);
-    if (!items || !count || count > 64 || picked >= count)
+    uint32_t picked_item = mem_read32(ctx, MENU_PICKED);
+    if (!items || !count || count > 64 || picked_item >= count)
         return 0;
     uint32_t shown = count < MENU_ROWS ? count : MENU_ROWS;
     /* the rows scroll to keep the picked one in sight */
-    uint32_t first = picked < shown / 2 ? 0 : picked - shown / 2;
+    uint32_t first = picked_item < shown / 2 ? 0 : picked_item - shown / 2;
     if (first + shown > count)
         first = count - shown;
     const float x = 8, y = 6;
-    if (box(p, x, y, 162, (int)shown, (int)(picked - first))) return 1;
+    /* an item's choices, beside it: the box's rectangles before any line */
+    const Picker *box_of = open_picker;
+    /* as wide as its widest line, "NN label" */
+    float bw = 0;
+    for (int row = 0; box_of && row < box_of->count; row++) {
+        float w = CHAR_W * (float)(3 + strlen(box_of->labels[row])) + 2 * INSET;
+        if (w > bw)
+            bw = w;
+    }
+    if (box_of && CHAR_W * (float)strlen(box_of->title) + 2 * INSET > bw)
+        bw = CHAR_W * (float)strlen(box_of->title) + 2 * INSET;
+    const float bx = 174;
+    if (box(p, x, y, 162, (int)shown, (int)(picked_item - first))) return 1;
+    if (box_of && box_rects(p, bx, y, bw, box_of->count, box_of->pick)) return 1;
     if (title(p, x, y, "Start Menu")) return 1;
     for (uint32_t row = 0; row < shown; row++)
         if (text_at(p, mem_read32(ctx, items + 8 * (first + row)), x + INSET, row_y(y, (int)row))) return 1;
+    if (box_of) {
+        if (title(p, bx, y, box_of->title)) return 1;
+        for (int row = 0; row < box_of->count; row++)
+            if (textf(p, bx + INSET, row_y(y, row), "%2d %s", box_of->values[row], box_of->labels[row])) return 1;
+    }
     return 0;
 }
 
 static Site start_menu_site = { .entry = 0x00210640u };
 
 int smt4_draw_start_menu(Context *ctx) {
-    return run(ctx, &start_menu_site, start_menu);
+    Site *site = &start_menu_site;
+    /* a new frame's call: the input first, then the drawing in its place
+       while a box is open */
+    if (!site->running && !site->done)
+        site->replace = (uint8_t)picker_input(ctx);
+    return run(ctx, site, start_menu);
 }
 
 /* ---- EVENT VIEW ------------------------------------------------------------
@@ -475,8 +625,9 @@ int smt4_draw_sound_test(Context *ctx) {
  * stack ("%-7s:%-d", "%-7s:%-4.1f", "%-7s:OPQ" and so on), and then prints
  * it with x, y and a colour from 0x004724C8 + 0xC: r0 x, r1 y, r2 the
  * colour, r3 the text. The print is what was taken out, its call left as a
- * "mov r0, r0" at each of the eight places it was made, and at the two of
- * the file chooser's draw (f_002F8270, below). Rows are 10 high (the
+ * "mov r0, r0" at each of the eight places it was made, at the two of
+ * the file chooser's draw (f_002F8270, below), and at the four of the save
+ * dialog's keyboard (f_002F2C30: the name, each key, BS and OK). Rows are 10 high (the
  * chooser's 12); the colour is 5 for a title, 4 for the row the cursor is
  * on, 2, 4, 5 and 6 for the labels of an RGBA value's channels (2 also for
  * a row whose min is -2), and 8 more when the row can't be changed (its
