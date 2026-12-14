@@ -75,8 +75,45 @@ impl GameOverlay for Overlay {
     }
 }
 
+/// this build's cheats, written to a portable folder that has none yet
+const CHEATS: &str = include_str!("../cheats/00040000000E5C00.txt");
+
+/// portable mode: with a portable.txt beside the program, everything Zakuro
+/// keeps (saves, states, settings, cheats, mods, logs) goes in a zakuro
+/// folder beside it instead of the user's, and the caches, Zakuro's and the
+/// GPU driver's, in zakuro/cache. Zakuro finds its folders from these
+/// variables alone, so they're pointed there before it starts. On macOS it
+/// finds them from HOME, which is too much to move, so there it does nothing.
+fn portable() {
+    let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(std::path::Path::to_path_buf)) else {
+        return;
+    };
+    if !dir.join("portable.txt").is_file() {
+        return;
+    }
+    let (kept, cache): (&[&str], &str) = if cfg!(windows) {
+        (&["APPDATA"], "LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        hook_log("portable: not on macOS, where Zakuro's folders come from HOME");
+        return;
+    } else {
+        (&["XDG_DATA_HOME", "XDG_CONFIG_HOME"], "XDG_CACHE_HOME")
+    };
+    for var in kept {
+        std::env::set_var(var, &dir);
+    }
+    std::env::set_var(cache, dir.join("zakuro").join("cache"));
+    let cheats = dir.join("zakuro").join("cheats").join("00040000000E5C00.txt");
+    if !cheats.exists() {
+        let _ = std::fs::create_dir_all(cheats.parent().unwrap());
+        let _ = std::fs::write(&cheats, CHEATS);
+    }
+    hook_log(&format!("portable: keeping everything in {}", dir.join("zakuro").display()));
+}
+
 fn main() {
     hook_log_start();
+    portable();
     // SAFETY: the tables 3dsrecomp wrote beside the code build.rs links in
     let code = unsafe {
         zakuro::Linked::new(

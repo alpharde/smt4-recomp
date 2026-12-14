@@ -149,6 +149,15 @@ It reads the game's files and everything but the code from your dump, so
 keep the ROM where it is. Saves, save states and settings go in Zakuro's
 folder, `%APPDATA%\zakuro`.
 
+**Portable mode**: put an empty `portable.txt` next to `smt4.exe` and
+everything Zakuro keeps (saves, save states, settings, cheats, mods, logs)
+goes in a `zakuro` folder beside it instead, so the game's folder can move
+to another PC or a USB stick as it is, and the caches (Zakuro's and the
+graphics driver's, when it keeps one there) in `zakuro\cache`. The first run
+puts this build's cheats in `zakuro\cheats`; mods go in
+`zakuro\mods\00040000000E5C00\`. The launcher still uses `%APPDATA%`. It
+works the same on Linux; on macOS `portable.txt` does nothing.
+
 Recommended setup (Escape opens the menu):
 
 1. **Settings**, Layout: **Top screen only**. F10 switches to the bottom
